@@ -743,7 +743,7 @@ async function sendEmailOtp(tenantId: string, to: string, userName: string, code
     ${spacer(20)}
     <table width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr><td align="center"><h1 class="email-title" style="color:#0F172A;font-size:22px;font-weight:bold;margin:0;font-family:Arial,sans-serif;">${isEnglish ? 'Verify your email address' : 'Xác minh địa chỉ email'}</h1></td></tr>
-      <tr><td align="center" style="padding-top:6px;"><span style="color:#64748B;font-size:13px;font-family:Arial,sans-serif;">${isEnglish ? 'Enter this code to finish signing in' : 'Nhập mã này để hoàn tất đăng nhập'}</span></td></tr>
+      <tr><td align="center" style="padding-top:6px;"><span style="color:#64748B;font-size:13px;font-family:Arial,sans-serif;">${isEnglish ? 'Enter this code to finish verifying your account' : 'Nhập mã này để hoàn tất xác minh tài khoản'}</span></td></tr>
     </table>
     ${spacer(24)}
     ${divider()}
@@ -763,10 +763,10 @@ async function sendEmailOtp(tenantId: string, to: string, userName: string, code
   return sendEmail(tenantId, {
     to,
     subject: isEnglish ? 'SGS LAND – Your email verification code' : 'SGS LAND – Mã xác minh email của bạn',
-    html: emailBase(content, 'Email này được gửi tự động, vui lòng không trả lời.'),
+    html: emailBase(content, isEnglish ? 'This is an automated email, please do not reply.' : 'Email này được gửi tự động, vui lòng không trả lời.'),
     text: isEnglish
-      ? `Hello ${userName},\n\nYour SGS LAND verification code is: ${code}\n\nThis code expires in 5 minutes.\n\n— SGS LAND`
-      : `Xin chào ${userName},\n\nMã xác minh SGS LAND của bạn là: ${code}\n\nMã hết hạn sau 5 phút.\n\n— SGS LAND`,
+      ? `Hello ${userName || to.split('@')[0]},\n\nYour SGS LAND verification code is: ${code}\n\nThis code expires in 5 minutes.\n\n— SGS LAND`
+      : `Xin chào ${userName || to.split('@')[0]},\n\nMã xác minh SGS LAND của bạn là: ${code}\n\nMã hết hạn sau 5 phút.\n\n— SGS LAND`,
     template: 'email_otp_verification',
     skipQuota: true,
     dedupeWindowMinutes: 0,
@@ -779,38 +779,66 @@ async function sendPasswordResetEmail(
   resetUrl: string,
   userName?: string,
   deliveryKey?: string,
+  locale: 'vn' | 'en' = 'vn',
 ): Promise<EmailResult> {
-  const name    = escapeHtml(userName || to.split('@')[0]);
+  const en = locale === 'en';
+  const rawName = userName || to.split('@')[0];
+  const name    = escapeHtml(rawName);
   const safeUrl = escapeHtml(resetUrl);
+  const copy = en
+    ? {
+        title: 'Reset Your Password',
+        subtitle: 'Account password recovery request',
+        hello: 'Hello',
+        body: 'We received a request to reset the password of your SGS LAND account. Click the button below to choose a new password.',
+        button: 'Reset Password',
+        warnTitle: 'Security notice',
+        warnBody: 'This link is valid for <strong>1 hour</strong> and can be used once. If you did not request a password reset, your account is still safe — simply ignore this email.',
+        subject: 'SGS LAND – Password reset request',
+        footer: 'This is an automated email, please do not reply.',
+        text: `Hello ${rawName},\n\nReset your SGS LAND password here:\n${resetUrl}\n\nThe link expires in 1 hour. If you did not request this, ignore this email.\n\n— SGS LAND`,
+      }
+    : {
+        title: 'Đặt Lại Mật Khẩu',
+        subtitle: 'Yêu cầu khôi phục mật khẩu tài khoản',
+        hello: 'Xin chào',
+        body: 'Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản SGS LAND của bạn. Nhấn nút bên dưới để tạo mật khẩu mới.',
+        button: 'Đặt Lại Mật Khẩu',
+        warnTitle: 'Lưu ý bảo mật',
+        warnBody: 'Link này có hiệu lực trong <strong>1 giờ</strong> và chỉ dùng được một lần. Nếu bạn không yêu cầu đặt lại mật khẩu, tài khoản của bạn vẫn an toàn — hãy bỏ qua email này.',
+        subject: 'SGS LAND – Yêu cầu đặt lại mật khẩu',
+        footer: 'Email này được gửi tự động, vui lòng không trả lời.',
+        text: `Xin chào ${rawName},\n\nĐặt lại mật khẩu SGS LAND tại:\n${resetUrl}\n\nLink hết hạn sau 1 giờ. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.\n\n— SGS LAND`,
+      };
   const content = `
     <table width="100%" cellpadding="0" cellspacing="0" border="0">
       <tr><td align="center">${iconCircle('#FEF3C7', '')}</td></tr>
     </table>
     ${spacer(20)}
     <table width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr><td align="center"><h1 class="email-title" style="color:#0F172A;font-size:22px;font-weight:bold;margin:0;font-family:Arial,sans-serif;">Đặt Lại Mật Khẩu</h1></td></tr>
-      <tr><td align="center" style="padding-top:6px;"><span style="color:#64748B;font-size:13px;font-family:Arial,sans-serif;">Yêu cầu khôi phục mật khẩu tài khoản</span></td></tr>
+      <tr><td align="center"><h1 class="email-title" style="color:#0F172A;font-size:22px;font-weight:bold;margin:0;font-family:Arial,sans-serif;">${copy.title}</h1></td></tr>
+      <tr><td align="center" style="padding-top:6px;"><span style="color:#64748B;font-size:13px;font-family:Arial,sans-serif;">${copy.subtitle}</span></td></tr>
     </table>
     ${spacer(24)}
     ${divider()}
-    <p style="color:#334155;font-size:15px;line-height:1.7;margin:0 0 8px;font-family:Arial,sans-serif;">Xin chào <strong>${name}</strong>,</p>
+    <p style="color:#334155;font-size:15px;line-height:1.7;margin:0 0 8px;font-family:Arial,sans-serif;">${copy.hello} <strong>${name}</strong>,</p>
     <p style="color:#475569;font-size:14px;line-height:1.7;margin:0 0 28px;font-family:Arial,sans-serif;">
-      Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản SGS LAND của bạn. Nhấn nút bên dưới để tạo mật khẩu mới.
+      ${copy.body}
     </p>
     <table width="100%" cellpadding="0" cellspacing="0" border="0">
-      <tr><td align="center">${primaryButton(safeUrl, 'Đặt Lại Mật Khẩu')}</td></tr>
+      <tr><td align="center">${primaryButton(safeUrl, copy.button)}</td></tr>
     </table>
     ${spacer(24)}
     ${linkBox(safeUrl)}
     ${spacer(20)}
     ${divider()}
-    ${warningBox('Lưu ý bảo mật', 'Link này có hiệu lực trong <strong>1 giờ</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, tài khoản của bạn vẫn an toàn — hãy bỏ qua email này.')}
+    ${warningBox(copy.warnTitle, copy.warnBody)}
   `;
   return sendEmail(tenantId, {
     to,
-    subject: 'SGS LAND – Yêu cầu đặt lại mật khẩu',
-    html: emailBase(content, 'Email này được gửi tự động, vui lòng không trả lời.'),
-    text: `Xin chào ${userName || to.split('@')[0]},\n\nĐặt lại mật khẩu tại:\n${resetUrl}\n\nLink hết hạn sau 1 giờ. Nếu không phải bạn yêu cầu, bỏ qua email này.\n\n— SGS LAND`,
+    subject: copy.subject,
+    html: emailBase(content, copy.footer),
+    text: copy.text,
     template: 'password_reset',
     skipQuota: true,
     dedupeKey: `password_reset:${to.toLowerCase()}:${resetUrl}`,

@@ -37,6 +37,18 @@ const calculatePasswordStrength = (password: string): number => {
     if (/[0-9]/.test(password)) score++;
     return score;
 };
+
+// Six-box OTP input helpers: keep each digit at its own position (a cleared
+// middle box must not shift the following digits left) and accept a full code
+// pasted or autofilled (iOS/Android "one-time-code") into any box.
+const OTP_LENGTH = 6;
+const setOtpDigitAt = (current: string, index: number, rawValue: string): string => {
+    const digits = rawValue.replace(/\D/g, '');
+    if (digits.length > 1) return digits.slice(0, OTP_LENGTH);
+    const chars = current.padEnd(OTP_LENGTH, ' ').slice(0, OTP_LENGTH).split('');
+    chars[index] = digits || ' ';
+    return chars.join('').replace(/\s+$/, '');
+};
 // -----------------------------------------------------------------------------
 //  SUB-COMPONENT: MARKETING COLUMN (ENHANCED)
 // -----------------------------------------------------------------------------
@@ -162,6 +174,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   const localizeServerError = (msg: string): string => {
       if (!msg) return t('auth.error_generic');
       const m = msg.toLowerCase();
+      if (m === 'account_disabled') return t('auth.error_account_disabled');
+      if (m === 'tenant_suspended') return t('auth.error_tenant_suspended');
+      if (m === 'otp_delivery_failed') return t('auth.error_otp_delivery');
+      if (m === 'password_reset_delivery_failed') return t('auth.error_reset_delivery');
+      if (m === 'otp_rate_limited') return t('auth.verify_email_rate_limited');
+      if (m === 'otp_expired') return t('auth.verify_email_expired');
+      if (m === 'otp_invalid') return t('auth.verify_email_invalid');
       if (m === 'tenant_pending_approval') return t('auth.pending_approval_title');
       if (m === 'tenant_rejected') return t('auth.rejected_title');
       if (m.includes('too many') || m.includes('rate limit') || m.includes('429')) return t('auth.error_rate_limit');
@@ -248,13 +267,15 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
               else if (company.trim().length < 2) errors.company = t('auth.error_company_required');
           }
           if (!password) errors.password = t('auth.error_password_required');
-          else if (calculatePasswordStrength(password) < 2) errors.password = t('auth.error_password_weak');
+          else if (password.length < AUTH_CONFIG.PASSWORD_MIN_LENGTH) errors.password = t('auth.error_password_too_short');
+          else if (calculatePasswordStrength(password) < 3) errors.password = t('auth.error_password_weak');
       }
       // Forgot Password Validation
       if (view === 'FORGOT_VERIFY') {
           if (!otp.trim()) errors.otp = t('auth.error_token_required');
           if (!newPassword) errors.newPassword = t('auth.error_password_required');
-          else if (calculatePasswordStrength(newPassword) < 2) errors.newPassword = t('auth.error_password_weak');
+          else if (newPassword.length < AUTH_CONFIG.PASSWORD_MIN_LENGTH) errors.newPassword = t('auth.error_password_too_short');
+          else if (calculatePasswordStrength(newPassword) < 3) errors.newPassword = t('auth.error_password_weak');
       }
       return errors;
   };
@@ -263,13 +284,13 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
       setResendingReset(true);
       setResentResetMsg('');
       try {
-          const resendRes = await db.requestPasswordReset(email.trim());
+          const resendRes = await db.requestPasswordReset(email.trim(), language);
           if ((resendRes as any)?.devResetToken) {
               setDevResetInfo({ token: (resendRes as any).devResetToken, url: (resendRes as any).devResetUrl });
           }
           setResentResetMsg(t('auth.resend_reset_sent'));
-      } catch {
-          setResentResetMsg(t('auth.error_generic'));
+      } catch (err: any) {
+          setResentResetMsg(localizeServerError(err?.message || ''));
       } finally {
           setResendingReset(false);
       }
@@ -289,7 +310,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
     try {
       const trimmedEmail = email.trim();
       if (view === 'FORGOT_REQUEST') {
-          const resetRes = await db.requestPasswordReset(trimmedEmail);
+          const resetRes = await db.requestPasswordReset(trimmedEmail, language);
           // Dev mode: backend trả devResetToken + devResetUrl khi không có email thật
           if ((resetRes as any)?.devResetToken) {
               setDevResetInfo({
@@ -347,8 +368,8 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
       //    • SALES   → register thường (SALES, vào host tenant SGS Land)
       else if (view === 'REGISTER') {
         const result = registerMode === 'VENDOR'
-          ? await db.onboardVendor(company.trim(), name.trim(), trimmedEmail, password)
-          : await db.register(name.trim(), trimmedEmail, password);
+          ? await db.onboardVendor(company.trim(), name.trim(), trimmedEmail, password, undefined, language)
+          : await db.register(name.trim(), trimmedEmail, password, undefined, language);
         if (result?.needsVerification) {
           setRegisteredEmail(trimmedEmail);
            setEmailOtp('');
@@ -396,9 +417,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         setEmailOtp('');
         setOtpSecondsLeft(0);
         setView('VERIFY_EMAIL');
-        setGlobalError(language === 'en'
-          ? 'We could not confirm delivery of the verification email. Please try sending the code again.'
-          : 'Chưa thể xác nhận email đã được gửi. Vui lòng thử gửi lại mã.');
+        setGlobalError(t('auth.error_otp_delivery'));
         setLoading(false);
         return;
       }
@@ -434,7 +453,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
       if (rememberMe) localStorage.setItem('sgs_last_email', creds.email);
       onLoginSuccess();
     } catch (err: any) {
-      setTotpError(err.message?.includes('Invalid') || err.message?.includes('invalid') ? 'Mã không đúng. Thử lại hoặc dùng backup code.' : 'Xác thực thất bại. Thử lại.');
+      setTotpError(err.message?.includes('Invalid') || err.message?.includes('invalid') ? t('auth.two_factor_invalid') : t('auth.two_factor_failed'));
       setTotpCode('');
     } finally {
       setTotpLoading(false);
@@ -532,7 +551,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             <div className="w-full max-w-xl mx-auto">
             <div className="space-y-2 mb-8">
                 <h1 className="text-3xl font-bold tracking-tight text-white animate-enter">
-                    {view === 'REGISTER' ? t('auth.register_title') : view.startsWith('FORGOT') ? t('auth.reset_title') : view === 'VERIFY_EMAIL' ? t('auth.verify_email_title') : view === 'PENDING_APPROVAL' ? t('auth.pending_approval_title') : view === 'TENANT_REJECTED' ? t('auth.rejected_title') : view === 'TWO_FACTOR' ? 'Xác thực 2 bước' : t('auth.welcome')}
+                    {view === 'REGISTER' ? t('auth.register_title') : view.startsWith('FORGOT') ? t('auth.reset_title') : view === 'VERIFY_EMAIL' ? t('auth.verify_email_title') : view === 'PENDING_APPROVAL' ? t('auth.pending_approval_title') : view === 'TENANT_REJECTED' ? t('auth.rejected_title') : view === 'TWO_FACTOR' ? t('auth.two_factor_title') : t('auth.welcome')}
                 </h1>
                 <p className="text-gray-400 text-sm leading-relaxed max-w-sm animate-enter" style={{animationDelay: '0.1s'}}>
                     {view === 'REGISTER' ? t('auth.register_subtitle') : 
@@ -542,7 +561,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                      view === 'VERIFY_EMAIL' ? t('auth.verify_email_subtitle') :
                      view === 'PENDING_APPROVAL' ? t('auth.pending_approval_subtitle') :
                      view === 'TENANT_REJECTED' ? t('auth.rejected_subtitle') :
-                     view === 'TWO_FACTOR' ? 'Nhập mã 6 chữ số từ ứng dụng Authenticator của bạn.' :
+                     view === 'TWO_FACTOR' ? t('auth.two_factor_subtitle') :
                      t('auth.login_subtitle')}
                 </p>
             </div>
@@ -566,18 +585,17 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                                  aria-label={`${t('auth.verify_email_code_label')} ${index + 1}`}
                                  inputMode="numeric"
                                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                                 maxLength={1}
+                                 maxLength={index === 0 ? OTP_LENGTH : 1}
                                  autoFocus={index === 0}
-                                 value={emailOtp[index] || ''}
+                                 value={(emailOtp[index] || '').trim()}
                                  onChange={event => {
-                                     const value = event.target.value.replace(/\D/g, '').slice(-1);
-                                     const next = emailOtp.split('');
-                                     next[index] = value;
-                                     setEmailOtp(next.join('').slice(0, 6));
-                                     if (value) (event.currentTarget.nextElementSibling as HTMLInputElement | null)?.focus();
+                                     const raw = event.target.value;
+                                     const next = setOtpDigitAt(emailOtp, index, raw);
+                                     setEmailOtp(next);
+                                     if (raw.replace(/\D/g, '').length === 1) (event.currentTarget.nextElementSibling as HTMLInputElement | null)?.focus();
                                  }}
                                  onKeyDown={event => {
-                                     if (event.key === 'Backspace' && !emailOtp[index]) {
+                                     if (event.key === 'Backspace' && !(emailOtp[index] || '').trim()) {
                                          (event.currentTarget.previousElementSibling as HTMLInputElement | null)?.focus();
                                      }
                                  }}
@@ -590,7 +608,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                            ? `${t('auth.verify_email_expires')} ${Math.floor(otpSecondsLeft / 60)}:${String(otpSecondsLeft % 60).padStart(2, '0')}`
                            : t('auth.verify_email_expired')}
                      </p>
-                     <button type="submit" disabled={loading || emailOtp.length !== 6 || otpSecondsLeft === 0}
+                     <button type="submit" disabled={loading || !/^\d{6}$/.test(emailOtp) || otpSecondsLeft === 0}
                          className="w-full bg-[var(--sgs-primary)] hover:bg-[var(--sgs-primary)]/100 disabled:bg-white/10 disabled:text-white/30 text-white font-bold rounded-xl py-3.5 text-sm transition-all">
                          {loading ? t('auth.verify_email_verifying') : t('auth.verify_email_confirm')}
                      </button>
@@ -658,7 +676,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                         <div className="w-14 h-14 bg-[var(--sgs-primary)]/100/20 rounded-2xl flex items-center justify-center mx-auto mb-3">
                             <svg className="w-7 h-7 text-[var(--sgs-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                         </div>
-                        <p className="text-xs text-gray-400 leading-relaxed">Mã thay đổi mỗi 30 giây. Bạn cũng có thể dùng <span className="text-[var(--sgs-primary)] font-semibold">backup code</span>.</p>
+                        <p className="text-xs text-gray-400 leading-relaxed">{t('auth.two_factor_hint')}</p>
                     </div>
                     {totpError && (
                         <div className="text-rose-200 text-xs font-medium bg-rose-500/10 p-3 rounded-xl border border-rose-500/20" role="alert">
@@ -666,7 +684,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                         </div>
                     )}
                     <div className="space-y-1.5">
-                        <label htmlFor="totp-code" className="text-xs3 font-bold uppercase tracking-wider text-gray-400 ml-1">Mã xác thực</label>
+                        <label htmlFor="totp-code" className="text-xs3 font-bold uppercase tracking-wider text-gray-400 ml-1">{t('auth.two_factor_code_label')}</label>
                         <input
                             id="totp-code"
                             type="text"
@@ -686,14 +704,14 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                         className="w-full bg-[var(--sgs-primary)] hover:bg-[var(--sgs-primary)]/100 disabled:bg-white/10 disabled:text-white/30 text-white font-bold rounded-xl py-3.5 text-sm transition-all flex items-center justify-center gap-2"
                     >
                         {totpLoading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : null}
-                        Xác nhận
+                        {t('auth.two_factor_confirm')}
                     </button>
                     <button
                         type="button"
                         onClick={() => { setView('LOGIN'); setTotpCode(''); setTotpError(''); pendingCredentials.current = null; }}
                         className="w-full bg-white/5 border border-white/10 text-white/60 font-semibold rounded-xl py-3 text-sm hover:bg-white/10 hover:text-white transition-all"
                     >
-                        Quay lại đăng nhập
+                        {t('auth.btn_back_login')}
                     </button>
                 </form>
             )}
@@ -897,7 +915,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                                 {view === 'FORGOT_VERIFY' ? t('auth.new_pass_label') : t('auth.label_password')}
                             </label>
                             {view === 'LOGIN' && (
-                                <button type="button" onClick={() => { setView('FORGOT_REQUEST'); setGlobalError(''); setFieldErrors({}); }} className="text-xs3 font-bold text-sgs-text-muted hover:text-sgs-on-dark-muted transition-colors">
+                                <button type="button" onClick={() => { setView('FORGOT_REQUEST'); setGlobalError(''); setSuccessMsg(''); setFieldErrors({}); setResentResetMsg(''); }} className="text-xs3 font-bold text-sgs-text-muted hover:text-sgs-on-dark-muted transition-colors">
                                     {t('auth.forgot_password')}
                                 </button>
                             )}
@@ -1001,15 +1019,15 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                 </div>
             )}
             <div className="mt-auto py-8 text-center text-sm font-medium text-sgs-text-muted animate-enter">
-                {view === 'REGISTER' ? t('auth.has_account') : (view.startsWith('FORGOT') || view === 'VERIFY_EMAIL' || view === 'PENDING_APPROVAL' || view === 'TENANT_REJECTED') ? '' : t('auth.no_account')}
+                {view === 'REGISTER' ? t('auth.has_account') : (view.startsWith('FORGOT') || view === 'VERIFY_EMAIL' || view === 'PENDING_APPROVAL' || view === 'TENANT_REJECTED' || view === 'TWO_FACTOR') ? '' : t('auth.no_account')}
                 
-                {!view.startsWith('FORGOT') && view !== 'VERIFY_EMAIL' && view !== 'PENDING_APPROVAL' && view !== 'TENANT_REJECTED' && (
-                    <button type="button" onClick={() => { setView(view === 'LOGIN' ? 'REGISTER' : 'LOGIN'); setGlobalError(''); setFieldErrors({}); setPassword(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
+                {!view.startsWith('FORGOT') && view !== 'VERIFY_EMAIL' && view !== 'PENDING_APPROVAL' && view !== 'TENANT_REJECTED' && view !== 'TWO_FACTOR' && (
+                    <button type="button" onClick={() => { setView(view === 'LOGIN' ? 'REGISTER' : 'LOGIN'); setGlobalError(''); setSuccessMsg(''); setFieldErrors({}); setPassword(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
                         {view === 'REGISTER' ? t('auth.login_link') : t('auth.register_link')}
                     </button>
                 )}                
                 {(view.startsWith('FORGOT') || view === 'VERIFY_EMAIL') && (
-                    <button type="button" onClick={() => { setView('LOGIN'); setGlobalError(''); setFieldErrors({}); setSuccessMsg(''); setDevResetInfo(null); setResentSuccess(''); setTokenFromUrl(false); setOtp(''); setEmailOtp(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
+                    <button type="button" onClick={() => { setView('LOGIN'); setGlobalError(''); setFieldErrors({}); setSuccessMsg(''); setDevResetInfo(null); setResentSuccess(''); setResentResetMsg(''); setShowManualToken(false); setManualToken(''); setNewPassword(''); setTokenFromUrl(false); setOtp(''); setEmailOtp(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
                         ← {t('auth.verify_email_back_login')}
                     </button>
                 )}
