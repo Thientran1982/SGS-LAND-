@@ -84,8 +84,8 @@ const DICT: Record<string, string> = {
         "auth.error_password_weak": "Mật khẩu cần mạnh hơn (8+ ký tự, số, chữ hoa)",
         "auth.error_name_required": "Vui lòng nhập họ tên",
         "auth.error_token_required": "Mã xác thực không hợp lệ",
-        "auth.pass_changed_success": "Đổi mật khẩu thành công. Vui lòng đăng nhập lại.",
-        "auth.success_reset": "Email hướng dẫn đã được gửi.",
+        "auth.pass_changed_success": "Đặt lại mật khẩu thành công!",
+        "auth.success_reset": "Nếu email đã được đăng ký, hướng dẫn đặt lại mật khẩu đã được gửi.",
         "auth.verify_email_title": "Kiểm tra hộp thư của bạn",
         "auth.verify_email_subtitle": "Chúng tôi đã gửi mã OTP 6 số đến email đăng ký.",
         "auth.pending_approval_title": "Đang chờ phê duyệt",
@@ -114,7 +114,20 @@ const DICT: Record<string, string> = {
         "auth.verify_email_resending": "Đang gửi...",
         "auth.verify_email_resent": "Đã gửi lại! Kiểm tra hộp thư của bạn.",
         "auth.verify_email_back_login": "Quay lại đăng nhập",
-        "auth.verify_email_not_verified": "Email chưa được xác minh. Vui lòng kiểm tra hộp thư và nhấn link xác minh.",
+        "auth.verify_email_not_verified": "Email chưa được xác minh. Vui lòng kiểm tra hộp thư và nhập mã OTP.",
+        "auth.two_factor_title": "Xác thực 2 bước",
+        "auth.two_factor_subtitle": "Nhập mã 6 chữ số từ ứng dụng Authenticator của bạn.",
+        "auth.two_factor_hint": "Mã thay đổi mỗi 30 giây. Bạn cũng có thể dùng mã dự phòng (backup code).",
+        "auth.two_factor_code_label": "Mã xác thực",
+        "auth.two_factor_confirm": "Xác nhận",
+        "auth.two_factor_invalid": "Mã không đúng. Thử lại hoặc dùng mã dự phòng.",
+        "auth.two_factor_failed": "Xác thực thất bại. Vui lòng thử lại.",
+        "auth.error_account_disabled": "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+        "auth.error_tenant_suspended": "Workspace của bạn đang bị tạm ngừng. Vui lòng liên hệ support@sgsland.vn.",
+        "auth.error_otp_delivery": "Chưa thể gửi email xác minh. Vui lòng thử gửi lại mã sau ít phút.",
+        "auth.error_reset_delivery": "Chưa thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau ít phút.",
+        "auth.error_password_too_short": "Mật khẩu phải có ít nhất 8 ký tự.",
+        "auth.verify_email_too_many_attempts": "Bạn đã nhập sai quá nhiều lần. Vui lòng gửi mã mới.",
         "auth.verify_email_resend_error": "Không thể gửi lại email. Vui lòng thử lại sau.",
         "auth.verify_email_success": "Email đã được xác minh! Đang đăng nhập...",
         "auth.verify_email_invalid": "Mã OTP không đúng. Vui lòng kiểm tra lại.",
@@ -143,7 +156,7 @@ const DICT: Record<string, string> = {
         "auth.password_strength": "Độ mạnh mật khẩu",
         "auth.check_email_subtitle": "Chúng tôi đã gửi link khôi phục tới hộp thư của bạn.",
         "auth.check_email_title": "Kiểm tra hộp thư",
-        "auth.check_email_body": "Chúng tôi đã gửi link đặt lại mật khẩu đến",
+        "auth.check_email_body": "Nếu email này đã đăng ký tài khoản, chúng tôi đã gửi link đặt lại mật khẩu đến",
         "auth.check_email_instruction": "Nhấn vào link trong email để tiếp tục.",
         "auth.check_email_spam": "Không thấy email? Hãy kiểm tra thư mục Spam.",
         "auth.resend_reset_email": "Gửi lại email",
@@ -257,8 +270,8 @@ const EN_DICT: Record<string, string> = {
         "auth.error_password_weak": "Password needs to be stronger (8+ chars, number, uppercase)",
         "auth.error_name_required": "Please enter full name",
         "auth.error_token_required": "Invalid verification code",
-        "auth.pass_changed_success": "Password changed successfully. Please login again.",
-        "auth.success_reset": "Instruction email has been sent.",
+        "auth.pass_changed_success": "Password reset successfully!",
+        "auth.success_reset": "If this email is registered, password reset instructions have been sent.",
         "auth.verify_email_title": "Check your inbox",
         "auth.verify_email_subtitle": "We sent a 6-digit verification code to your registration email.",
         "auth.pending_approval_title": "Pending Approval",
@@ -287,7 +300,20 @@ const EN_DICT: Record<string, string> = {
         "auth.verify_email_resending": "Sending...",
         "auth.verify_email_resent": "Sent! Check your inbox.",
         "auth.verify_email_back_login": "Back to login",
-        "auth.verify_email_not_verified": "Email not verified. Please check your inbox and click the verification link.",
+        "auth.verify_email_not_verified": "Email not verified. Please check your inbox and enter the OTP.",
+        "auth.two_factor_title": "Two-step verification",
+        "auth.two_factor_subtitle": "Enter the 6-digit code from your Authenticator app.",
+        "auth.two_factor_hint": "The code changes every 30 seconds. You can also use a backup code.",
+        "auth.two_factor_code_label": "Verification code",
+        "auth.two_factor_confirm": "Verify",
+        "auth.two_factor_invalid": "Incorrect code. Try again or use a backup code.",
+        "auth.two_factor_failed": "Verification failed. Please try again.",
+        "auth.error_account_disabled": "This account has been deactivated. Please contact your administrator.",
+        "auth.error_tenant_suspended": "Your workspace is suspended. Please contact support@sgsland.vn.",
+        "auth.error_otp_delivery": "We could not send the verification email. Please try resending the code in a few minutes.",
+        "auth.error_reset_delivery": "We could not send the password reset email. Please try again in a few minutes.",
+        "auth.error_password_too_short": "Password must be at least 8 characters.",
+        "auth.verify_email_too_many_attempts": "Too many incorrect attempts. Please request a new code.",
         "auth.verify_email_resend_error": "Unable to resend email. Please try again later.",
         "auth.verify_email_success": "Email verified! Logging in...",
         "auth.verify_email_invalid": "The OTP is incorrect. Please check and try again.",
@@ -316,7 +342,7 @@ const EN_DICT: Record<string, string> = {
         "auth.new_pass_subtitle": "Set a new password for your account.",
         "auth.check_email_subtitle": "We have sent a recovery link to your inbox.",
         "auth.check_email_title": "Check your inbox",
-        "auth.check_email_body": "We have sent a password reset link to",
+        "auth.check_email_body": "If an account exists for this email, we have sent a password reset link to",
         "auth.check_email_instruction": "Click the link in the email to continue.",
         "auth.check_email_spam": "Can't find the email? Check your Spam folder.",
         "auth.resend_reset_email": "Resend email",
@@ -385,6 +411,16 @@ async function _api(url: string, opts: any) {
   if (method !== 'GET') { let t = _csrf(); if (!t) { try { await fetch('/api/auth/me', { credentials: 'include' }); } catch (e) {} t = _csrf(); } if (t) headers['X-CSRF-Token'] = t; }
   return fetch(url, Object.assign({ credentials: 'include' }, opts, { headers }));
 }
+// Preserve the server's machine-readable error code (OTP_DELIVERY_FAILED,
+// OTP_RATE_LIMITED, …) — a bare Error(message) loses needsVerification/email.
+function _authError(err: any, fallback: string, email: string) {
+  const e: any = new Error((err && err.error) || fallback);
+  e.code = err && err.error;
+  e.email = (err && err.email) || email;
+  e.needsVerification = !!(err && err.needsVerification);
+  e.retryAfterSeconds = err && err.retryAfterSeconds;
+  return e;
+}
 const db: any = {
   async authenticate(email: string, password: string) {
     const res = await _api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
@@ -409,20 +445,20 @@ const db: any = {
     if (!res.ok) { const err = await res.json().catch(() => ({ error: 'SSO login failed' })); throw new Error(err.error || 'SSO login failed'); }
     const data = await res.json(); return data.user;
   },
-  async register(name: string, email: string, password: string, company?: string) {
-    const res = await _api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password, company }) });
-    if (!res.ok) { const err = await res.json().catch(() => ({ error: 'Registration failed' })); throw new Error(err.error || 'Registration failed'); }
+  async register(name: string, email: string, password: string, company?: string, locale?: string) {
+    const res = await _api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password, company, locale }) });
+    if (!res.ok) { const err = await res.json().catch(() => ({ error: 'Registration failed' })); throw _authError(err, 'Registration failed', email); }
     return res.json();
   },
-  async onboardVendor(company: string | undefined, name: string, email: string, password: string, phone?: string) {
-    const res = await _api('/api/auth/onboard-vendor', { method: 'POST', body: JSON.stringify({ company: company || undefined, name, email, password, phone }) });
-    if (!res.ok) { const err = await res.json().catch(() => ({ error: 'Onboarding failed' })); throw new Error(err.error || 'Onboarding failed'); }
+  async onboardVendor(company: string | undefined, name: string, email: string, password: string, phone?: string, locale?: string) {
+    const res = await _api('/api/auth/onboard-vendor', { method: 'POST', body: JSON.stringify({ company: company || undefined, name, email, password, phone, locale }) });
+    if (!res.ok) { const err = await res.json().catch(() => ({ error: 'Onboarding failed' })); throw _authError(err, 'Onboarding failed', email); }
     return res.json();
   },
   async requestEmailOtp(email: string, locale?: string) {
     const res = await _api('/api/auth/request-otp', { method: 'POST', body: JSON.stringify({ email, locale }) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { const e: any = new Error(data.error || 'Failed to request code'); e.code = data.error; throw e; }
+    if (!res.ok) { const e: any = new Error(data.error || 'Failed to request code'); e.code = data.error; e.retryAfterSeconds = data.retryAfterSeconds; throw e; }
     return data;
   },
   async verifyEmailOtp(email: string, code: string) {
@@ -432,9 +468,9 @@ const db: any = {
     if (data.user) try { window.dispatchEvent(new CustomEvent('auth:login')); } catch (e) {}
     return data;
   },
-  async requestPasswordReset(email: string) {
-    const res = await _api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
-    if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.error || 'Failed to request password reset'); }
+  async requestPasswordReset(email: string, locale?: string) {
+    const res = await _api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, locale }) });
+    if (!res.ok) { const data = await res.json().catch(() => ({})); throw _authError(data, 'Failed to request password reset', email); }
     return res.json();
   },
   async resetPassword(token: string, newPassword: string) {
@@ -476,6 +512,18 @@ const calculatePasswordStrength = (password: string): number => {
     if (/[A-Z]/.test(password)) score++;
     if (/[0-9]/.test(password)) score++;
     return score;
+};
+
+// Six-box OTP input helpers: keep each digit at its own position (a cleared
+// middle box must not shift the following digits left) and accept a full code
+// pasted or autofilled (iOS/Android "one-time-code") into any box.
+const OTP_LENGTH = 6;
+const setOtpDigitAt = (current: string, index: number, rawValue: string): string => {
+    const digits = rawValue.replace(/\D/g, '');
+    if (digits.length > 1) return digits.slice(0, OTP_LENGTH);
+    const chars = current.padEnd(OTP_LENGTH, ' ').slice(0, OTP_LENGTH).split('');
+    chars[index] = digits || ' ';
+    return chars.join('').replace(/\s+$/, '');
 };
 // -----------------------------------------------------------------------------
 //  SUB-COMPONENT: MARKETING COLUMN (ENHANCED)
@@ -567,7 +615,12 @@ const MarketingColumn = memo(({ view, t }: { view: string, t: any }) => {
 export function LoginPage() {
   const _router = useRouter();
   const _sp = useSearchParams();
-  const _redirect = (_sp && _sp.get('redirect')) || '/dashboard';
+  // Only accept a same-site path ("/dashboard?x=1"). Anything else — "https://evil",
+  // "//evil", "/\\evil", "javascript:" — would turn the login page into an open redirect.
+  const _redirect = React.useMemo(() => {
+    const raw = (_sp && _sp.get('redirect')) || '';
+    return /^\/(?![\/\\])[^\s]*$/.test(raw) && !/^\/(login|reset-password|verify-email)(\/|\?|$)/.test(raw) ? raw : '/dashboard';
+  }, [_sp]);
   const onLoginSuccess = React.useCallback(() => { window.location.href = _redirect; }, [_redirect]);
   const [view, setView] = useState<'LOGIN' | 'REGISTER' | 'FORGOT_REQUEST' | 'FORGOT_VERIFY' | 'VERIFY_EMAIL' | 'PENDING_APPROVAL' | 'TENANT_REJECTED' | 'TWO_FACTOR'>('LOGIN');  
   const [email, setEmail] = useState('');
@@ -606,6 +659,13 @@ export function LoginPage() {
   const localizeServerError = (msg: string): string => {
       if (!msg) return t('auth.error_generic');
       const m = msg.toLowerCase();
+      if (m === 'account_disabled') return t('auth.error_account_disabled');
+      if (m === 'tenant_suspended') return t('auth.error_tenant_suspended');
+      if (m === 'otp_delivery_failed') return t('auth.error_otp_delivery');
+      if (m === 'password_reset_delivery_failed') return t('auth.error_reset_delivery');
+      if (m === 'otp_rate_limited') return t('auth.verify_email_rate_limited');
+      if (m === 'otp_expired') return t('auth.verify_email_expired');
+      if (m === 'otp_invalid') return t('auth.verify_email_invalid');
       if (m === 'tenant_pending_approval') return t('auth.pending_approval_title');
       if (m === 'tenant_rejected') return t('auth.rejected_title');
       if (m.includes('too many') || m.includes('rate limit') || m.includes('429')) return t('auth.error_rate_limit');
@@ -695,13 +755,15 @@ export function LoginPage() {
               else if (company.trim().length < 2) errors.company = t('auth.error_company_required');
           }
           if (!password) errors.password = t('auth.error_password_required');
-          else if (calculatePasswordStrength(password) < 2) errors.password = t('auth.error_password_weak');
+          else if (password.length < AUTH_CONFIG.PASSWORD_MIN_LENGTH) errors.password = t('auth.error_password_too_short');
+          else if (calculatePasswordStrength(password) < 3) errors.password = t('auth.error_password_weak');
       }
       // Forgot Password Validation
       if (view === 'FORGOT_VERIFY') {
           if (!otp.trim()) errors.otp = t('auth.error_token_required');
           if (!newPassword) errors.newPassword = t('auth.error_password_required');
-          else if (calculatePasswordStrength(newPassword) < 2) errors.newPassword = t('auth.error_password_weak');
+          else if (newPassword.length < AUTH_CONFIG.PASSWORD_MIN_LENGTH) errors.newPassword = t('auth.error_password_too_short');
+          else if (calculatePasswordStrength(newPassword) < 3) errors.newPassword = t('auth.error_password_weak');
       }
       return errors;
   };
@@ -710,13 +772,13 @@ export function LoginPage() {
       setResendingReset(true);
       setResentResetMsg('');
       try {
-          const resendRes = await db.requestPasswordReset(email.trim());
+          const resendRes = await db.requestPasswordReset(email.trim(), language);
           if ((resendRes as any)?.devResetToken) {
               setDevResetInfo({ token: (resendRes as any).devResetToken, url: (resendRes as any).devResetUrl });
           }
           setResentResetMsg(t('auth.resend_reset_sent'));
-      } catch {
-          setResentResetMsg(t('auth.error_generic'));
+      } catch (err: any) {
+          setResentResetMsg(localizeServerError(err?.message || ''));
       } finally {
           setResendingReset(false);
       }
@@ -736,7 +798,7 @@ export function LoginPage() {
     try {
       const trimmedEmail = email.trim();
       if (view === 'FORGOT_REQUEST') {
-          const resetRes = await db.requestPasswordReset(trimmedEmail);
+          const resetRes = await db.requestPasswordReset(trimmedEmail, language);
           // Dev mode: backend trả devResetToken + devResetUrl khi không có email thật
           if ((resetRes as any)?.devResetToken) {
               setDevResetInfo({
@@ -794,8 +856,8 @@ export function LoginPage() {
       //    • SALES   → register thường (SALES, vào host tenant SGS Land)
       else if (view === 'REGISTER') {
         const result = registerMode === 'VENDOR'
-          ? await db.onboardVendor(company.trim(), name.trim(), trimmedEmail, password)
-          : await db.register(name.trim(), trimmedEmail, password);
+          ? await db.onboardVendor(company.trim(), name.trim(), trimmedEmail, password, undefined, language)
+          : await db.register(name.trim(), trimmedEmail, password, undefined, language);
         if (result?.needsVerification) {
           setRegisteredEmail(trimmedEmail);
           setEmailOtp('');
@@ -836,6 +898,17 @@ export function LoginPage() {
         setLoading(false);
         return;
       }
+      // Registration created a pending account, but the mail provider did not
+      // confirm delivery. Never claim the user received an OTP; let them resend.
+      if (err?.code === 'OTP_DELIVERY_FAILED' && err?.needsVerification) {
+        setRegisteredEmail(err.email || email.trim());
+        setEmailOtp('');
+        setOtpSecondsLeft(0);
+        setView('VERIFY_EMAIL');
+        setGlobalError(t('auth.error_otp_delivery'));
+        setLoading(false);
+        return;
+      }
       // Gated B2B: vendor workspace chờ SGSLand duyệt
       if (err?.code === 'TENANT_PENDING_APPROVAL') {
         setRegisteredEmail(err.email || email.trim());
@@ -868,7 +941,7 @@ export function LoginPage() {
       if (rememberMe) localStorage.setItem('sgs_last_email', creds.email);
       onLoginSuccess();
     } catch (err: any) {
-      setTotpError(err.message?.includes('Invalid') || err.message?.includes('invalid') ? 'Mã không đúng. Thử lại hoặc dùng backup code.' : 'Xác thực thất bại. Thử lại.');
+      setTotpError(err.message?.includes('Invalid') || err.message?.includes('invalid') ? t('auth.two_factor_invalid') : t('auth.two_factor_failed'));
       setTotpCode('');
     } finally {
       setTotpLoading(false);
@@ -895,6 +968,7 @@ export function LoginPage() {
     if (!registeredEmail || !/^\d{6}$/.test(emailOtp)) return;
     setLoading(true);
     setGlobalError('');
+    setResentSuccess('');
     try {
       const result = await db.verifyEmailOtp(registeredEmail, emailOtp);
       if (result?.needsApproval) {
@@ -904,7 +978,9 @@ export function LoginPage() {
         window.setTimeout(() => onLoginSuccess(), 500);
       }
     } catch (error: any) {
-      setGlobalError(error?.code === 'OTP_EXPIRED' ? t('auth.verify_email_expired') : t('auth.verify_email_invalid'));
+      setGlobalError(error?.code === 'OTP_EXPIRED' ? t('auth.verify_email_expired')
+        : error?.code === 'OTP_TOO_MANY_ATTEMPTS' ? t('auth.verify_email_too_many_attempts')
+        : t('auth.verify_email_invalid'));
       setEmailOtp('');
       triggerShake();
     } finally {
@@ -954,7 +1030,7 @@ export function LoginPage() {
             <div className="w-full max-w-xl mx-auto">
             <div className="space-y-2 mb-8">
                 <h1 className="text-3xl font-bold tracking-tight text-white animate-enter">
-                    {view === 'REGISTER' ? t('auth.register_title') : view.startsWith('FORGOT') ? t('auth.reset_title') : view === 'VERIFY_EMAIL' ? t('auth.verify_email_title') : view === 'PENDING_APPROVAL' ? t('auth.pending_approval_title') : view === 'TENANT_REJECTED' ? t('auth.rejected_title') : view === 'TWO_FACTOR' ? 'Xác thực 2 bước' : t('auth.welcome')}
+                    {view === 'REGISTER' ? t('auth.register_title') : view.startsWith('FORGOT') ? t('auth.reset_title') : view === 'VERIFY_EMAIL' ? t('auth.verify_email_title') : view === 'PENDING_APPROVAL' ? t('auth.pending_approval_title') : view === 'TENANT_REJECTED' ? t('auth.rejected_title') : view === 'TWO_FACTOR' ? t('auth.two_factor_title') : t('auth.welcome')}
                 </h1>
                 <p className="text-gray-400 text-sm leading-relaxed max-w-sm animate-enter" style={{animationDelay: '0.1s'}}>
                     {view === 'REGISTER' ? t('auth.register_subtitle') : 
@@ -964,7 +1040,7 @@ export function LoginPage() {
                      view === 'VERIFY_EMAIL' ? t('auth.verify_email_subtitle') :
                      view === 'PENDING_APPROVAL' ? t('auth.pending_approval_subtitle') :
                      view === 'TENANT_REJECTED' ? t('auth.rejected_subtitle') :
-                     view === 'TWO_FACTOR' ? 'Nhập mã 6 chữ số từ ứng dụng Authenticator của bạn.' :
+                     view === 'TWO_FACTOR' ? t('auth.two_factor_subtitle') :
                      t('auth.login_subtitle')}
                 </p>
             </div>
@@ -984,18 +1060,17 @@ export function LoginPage() {
                      }}>
                          {Array.from({ length: 6 }, (_, index) => (
                              <input key={index} aria-label={`${t('auth.verify_email_code_label')} ${index + 1}`} inputMode="numeric"
-                                 autoComplete={index === 0 ? 'one-time-code' : 'off'} maxLength={1} autoFocus={index === 0}
-                                 value={emailOtp[index] || ''} onChange={(event: any) => {
-                                     const value = event.target.value.replace(/\D/g, '').slice(-1);
-                                     const next = emailOtp.split(''); next[index] = value; setEmailOtp(next.join('').slice(0, 6));
-                                     if (value) event.currentTarget.nextElementSibling?.focus();
+                                 autoComplete={index === 0 ? 'one-time-code' : 'off'} maxLength={index === 0 ? OTP_LENGTH : 1} autoFocus={index === 0}
+                                 value={(emailOtp[index] || '').trim()} onChange={(event: any) => {
+                                     const raw = event.target.value; setEmailOtp(setOtpDigitAt(emailOtp, index, raw));
+                                     if (raw.replace(/\D/g, '').length === 1) event.currentTarget.nextElementSibling?.focus();
                                  }} onKeyDown={(event: any) => {
-                                     if (event.key === 'Backspace' && !emailOtp[index]) event.currentTarget.previousElementSibling?.focus();
+                                     if (event.key === 'Backspace' && !(emailOtp[index] || '').trim()) event.currentTarget.previousElementSibling?.focus();
                                  }} className="w-11 h-14 bg-white/5 border border-white/10 focus:border-[var(--sgs-primary)]/60 focus:ring-2 focus:ring-[var(--sgs-primary)]/20 rounded-xl text-white text-center text-2xl font-mono outline-none transition-all" />
                          ))}
                      </div>
                      <p className="text-center text-xs text-gray-400">{otpSecondsLeft > 0 ? `${t('auth.verify_email_expires')} ${Math.floor(otpSecondsLeft / 60)}:${String(otpSecondsLeft % 60).padStart(2, '0')}` : t('auth.verify_email_expired')}</p>
-                     <button type="submit" disabled={loading || emailOtp.length !== 6 || otpSecondsLeft === 0} className="w-full bg-[var(--sgs-primary)] hover:bg-[var(--sgs-primary)]/100 disabled:bg-white/10 disabled:text-white/30 text-white font-bold rounded-xl py-3.5 text-sm transition-all">
+                     <button type="submit" disabled={loading || !/^\d{6}$/.test(emailOtp) || otpSecondsLeft === 0} className="w-full bg-[var(--sgs-primary)] hover:bg-[var(--sgs-primary)]/100 disabled:bg-white/10 disabled:text-white/30 text-white font-bold rounded-xl py-3.5 text-sm transition-all">
                          {loading ? t('auth.verify_email_verifying') : t('auth.verify_email_confirm')}
                      </button>
                      {resentSuccess && <div className="text-emerald-200 text-xs font-medium bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20 text-center" role="status">{resentSuccess}</div>}
@@ -1061,7 +1136,7 @@ export function LoginPage() {
                         <div className="w-14 h-14 bg-[var(--sgs-primary)]/100/20 rounded-2xl flex items-center justify-center mx-auto mb-3">
                             <svg className="w-7 h-7 text-[var(--sgs-primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                         </div>
-                        <p className="text-xs text-gray-400 leading-relaxed">Mã thay đổi mỗi 30 giây. Bạn cũng có thể dùng <span className="text-[var(--sgs-primary)] font-semibold">backup code</span>.</p>
+                        <p className="text-xs text-gray-400 leading-relaxed">{t('auth.two_factor_hint')}</p>
                     </div>
                     {totpError && (
                         <div className="text-rose-200 text-xs font-medium bg-rose-500/10 p-3 rounded-xl border border-rose-500/20" role="alert">
@@ -1069,7 +1144,7 @@ export function LoginPage() {
                         </div>
                     )}
                     <div className="space-y-1.5">
-                        <label htmlFor="totp-code" className="text-xs3 font-bold uppercase tracking-wider text-gray-400 ml-1">Mã xác thực</label>
+                        <label htmlFor="totp-code" className="text-xs3 font-bold uppercase tracking-wider text-gray-400 ml-1">{t('auth.two_factor_code_label')}</label>
                         <input
                             id="totp-code"
                             type="text"
@@ -1089,14 +1164,14 @@ export function LoginPage() {
                         className="w-full bg-[var(--sgs-primary)] hover:bg-[var(--sgs-primary)]/100 disabled:bg-white/10 disabled:text-white/30 text-white font-bold rounded-xl py-3.5 text-sm transition-all flex items-center justify-center gap-2"
                     >
                         {totpLoading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : null}
-                        Xác nhận
+                        {t('auth.two_factor_confirm')}
                     </button>
                     <button
                         type="button"
                         onClick={() => { setView('LOGIN'); setTotpCode(''); setTotpError(''); pendingCredentials.current = null; }}
                         className="w-full bg-white/5 border border-white/10 text-white/60 font-semibold rounded-xl py-3 text-sm hover:bg-white/10 hover:text-white transition-all"
                     >
-                        Quay lại đăng nhập
+                        {t('auth.btn_back_login')}
                     </button>
                 </form>
             )}
@@ -1182,7 +1257,7 @@ export function LoginPage() {
                     <div className="space-y-1.5 group">
                         <label htmlFor="auth-email" className="text-xs3 font-bold uppercase tracking-wider ml-1 text-gray-400">{t('auth.label_email')}</label>
                         <div className="relative">
-                            <span className="auth-decorative-icon absolute left-3 top-3.5 text-white/35"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 00-7.89 5.26 2 2 0 002.22 0L21 8M5 19h14a2 2 0 00-2-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 00-2 2z" /></svg></span>
+                            <span className="auth-decorative-icon absolute left-3 top-3.5 text-white/35"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></span>
                             <input id="auth-email" type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} className={getInputClass(!!fieldErrors.email)} placeholder={t('auth.placeholder_email')} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={fieldErrors.email ? 'err-email' : undefined} />
                         </div>
                         {fieldErrors.email && <p id="err-email" className="text-xs2 text-rose-400 ml-1">{fieldErrors.email}</p>}                        
@@ -1300,7 +1375,7 @@ export function LoginPage() {
                                 {view === 'FORGOT_VERIFY' ? t('auth.new_pass_label') : t('auth.label_password')}
                             </label>
                             {view === 'LOGIN' && (
-                                <button type="button" onClick={() => { setView('FORGOT_REQUEST'); setGlobalError(''); setFieldErrors({}); }} className="text-xs3 font-bold text-sgs-text-muted hover:text-sgs-on-dark-muted transition-colors">
+                                <button type="button" onClick={() => { setView('FORGOT_REQUEST'); setGlobalError(''); setSuccessMsg(''); setFieldErrors({}); setResentResetMsg(''); }} className="text-xs3 font-bold text-sgs-text-muted hover:text-sgs-on-dark-muted transition-colors">
                                     {t('auth.forgot_password')}
                                 </button>
                             )}
@@ -1404,15 +1479,15 @@ export function LoginPage() {
                 </div>
             )}
             <div className="mt-auto py-8 text-center text-sm font-medium text-sgs-on-dark-muted animate-enter">
-                {view === 'REGISTER' ? t('auth.has_account') : (view.startsWith('FORGOT') || view === 'VERIFY_EMAIL' || view === 'PENDING_APPROVAL' || view === 'TENANT_REJECTED') ? '' : t('auth.no_account')}
+                {view === 'REGISTER' ? t('auth.has_account') : (view.startsWith('FORGOT') || view === 'VERIFY_EMAIL' || view === 'PENDING_APPROVAL' || view === 'TENANT_REJECTED' || view === 'TWO_FACTOR') ? '' : t('auth.no_account')}
                 
-                {!view.startsWith('FORGOT') && view !== 'VERIFY_EMAIL' && view !== 'PENDING_APPROVAL' && view !== 'TENANT_REJECTED' && (
-                    <button type="button" onClick={() => { setView(view === 'LOGIN' ? 'REGISTER' : 'LOGIN'); setGlobalError(''); setFieldErrors({}); setPassword(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
+                {!view.startsWith('FORGOT') && view !== 'VERIFY_EMAIL' && view !== 'PENDING_APPROVAL' && view !== 'TENANT_REJECTED' && view !== 'TWO_FACTOR' && (
+                    <button type="button" onClick={() => { setView(view === 'LOGIN' ? 'REGISTER' : 'LOGIN'); setGlobalError(''); setSuccessMsg(''); setFieldErrors({}); setPassword(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
                         {view === 'REGISTER' ? t('auth.login_link') : t('auth.register_link')}
                     </button>
                 )}                
                 {(view.startsWith('FORGOT') || view === 'VERIFY_EMAIL') && (
-                    <button type="button" onClick={() => { setView('LOGIN'); setGlobalError(''); setFieldErrors({}); setSuccessMsg(''); setDevResetInfo(null); setResentSuccess(''); setTokenFromUrl(false); setOtp(''); setEmailOtp(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
+                    <button type="button" onClick={() => { setView('LOGIN'); setGlobalError(''); setFieldErrors({}); setSuccessMsg(''); setDevResetInfo(null); setResentSuccess(''); setResentResetMsg(''); setShowManualToken(false); setManualToken(''); setNewPassword(''); setTokenFromUrl(false); setOtp(''); setEmailOtp(''); }} className="text-white hover:text-sgs-on-dark-muted font-bold ml-1 transition-colors">
                         ← {t('auth.verify_email_back_login')}
                     </button>
                 )}

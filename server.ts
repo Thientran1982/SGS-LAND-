@@ -655,15 +655,16 @@ app.use(globalMutationAudit);
       let dbUser = await userRepository.authenticate(lookupTenantId, email, password);
       let tenantId = lookupTenantId;
 
-      // Cross-tenant fallback: B2B vendor admins được tạo trong tenant riêng (không phải host).
-      // Middleware luôn set req.tenantId = DEFAULT_TENANT_ID khi không có JWT bound; do đó
-      // ta chỉ kích hoạt fallback khi vẫn đang ở host tenant (= user chưa đăng nhập). Khi đã
-      // có JWT của một workspace khác, login sẽ chỉ thử trong tenant đó.
-      if (!dbUser && lookupTenantId === DEFAULT_TENANT_ID && email) {
+      // Cross-tenant fallback: B2B vendor admins live in their own tenant (not the host).
+      // The fallback also runs when a still-valid JWT for another workspace is present
+      // (e.g. switching accounts from /login), otherwise that user could never sign in
+      // to a different workspace until the old cookie expired.
+      if (!dbUser && email) {
         const candidates = await withRlsBypass(async (client) => {
           const r = await client.query(
-            `SELECT tenant_id FROM users WHERE LOWER(email) = LOWER($1) AND tenant_id <> $2 LIMIT 10`,
-            [email, DEFAULT_TENANT_ID]
+            `SELECT tenant_id FROM users WHERE LOWER(email) = LOWER($1) AND tenant_id <> $2
+              ORDER BY (tenant_id = $3) DESC, created_at ASC LIMIT 10`,
+            [email, lookupTenantId, DEFAULT_TENANT_ID]
           );
           return r.rows as { tenant_id: string }[];
         });
@@ -687,9 +688,18 @@ app.use(globalMutationAudit);
         return res.status(403).json({ error: 'EMAIL_NOT_VERIFIED', email: dbUser.email });
       }
 
-      // Block login when tenant is pending approval (gated B2B vendor onboarding).
-      // Only applies to vendor tenants (not the host tenant) with SELF_SIGNUP_VENDOR source.
-      if (dbUser.source === 'SELF_SIGNUP_VENDOR' && tenantId !== DEFAULT_TENANT_ID) {
+      // Block accounts that an admin (or SCIM de-provisioning) has disabled.
+      // Checked only after the password matched so it cannot be used to probe accounts.
+      const DISABLED_USER_STATUSES = new Set(['INACTIVE', 'DEACTIVATED', 'ARCHIVED', 'SUSPENDED', 'DISABLED']);
+      if (DISABLED_USER_STATUSES.has(String(dbUser.status || '').toUpperCase())) {
+        writeAuditLog(tenantId, dbUser.id, 'LOGIN_BLOCKED_DISABLED', 'auth', dbUser.id, { status: dbUser.status }, req.ip);
+        return res.status(403).json({ error: 'ACCOUNT_DISABLED', email: dbUser.email });
+      }
+
+      // Block login when the vendor workspace is not (or no longer) approved.
+      // Applies to every member of a vendor tenant — not only the self-signup admin —
+      // so employees of a rejected/suspended workspace cannot keep using it.
+      if (tenantId !== DEFAULT_TENANT_ID) {
         const tenantRow = await withRlsBypass(async (client) => {
           const r = await client.query(
             `SELECT approval_status FROM tenants WHERE id = $1 LIMIT 1`,
@@ -702,6 +712,9 @@ app.use(globalMutationAudit);
         }
         if (tenantRow?.approval_status === 'REJECTED') {
           return res.status(403).json({ error: 'TENANT_REJECTED', email: dbUser.email });
+        }
+        if (tenantRow?.approval_status === 'SUSPENDED') {
+          return res.status(403).json({ error: 'TENANT_SUSPENDED', email: dbUser.email });
         }
       }
 
@@ -836,28 +849,47 @@ app.use(globalMutationAudit);
       const email = normalizeAuthEmail(req.body.email);
 
       const tenantId = DEFAULT_TENANT_ID;
+      const displayName = (typeof name === 'string' && name.trim()) ? name.trim() : email.split('@')[0];
       const existing = await userRepository.findByEmail(tenantId, email);
+      let dbUser: any;
       if (existing) {
-        return res.status(409).json({ error: 'User with this email already exists' });
+        // A self-registered account that never verified its email is not usable yet.
+        // Let the person register again instead of dead-ending on "already exists":
+        // overwrite the pending password/name (so a stranger who pre-registered this
+        // address cannot keep a password that the real owner then activates) and
+        // send a fresh code below.
+        const isUnverifiedSelfSignup =
+          existing.source === 'REGISTER' && !existing.emailVerified && existing.status === 'PENDING';
+        if (!isUnverifiedSelfSignup) {
+          return res.status(409).json({ error: 'User with this email already exists' });
+        }
+        const passwordHash = await bcrypt.hash(password, 12);
+        await withTenantContext(tenantId, async (client) => {
+          await client.query(
+            `UPDATE users SET password_hash = $1, name = $2, updated_at = NOW() WHERE id = $3`,
+            [passwordHash, displayName, existing.id],
+          );
+        });
+        dbUser = { ...existing, name: displayName };
+      } else {
+        // First user in the tenant becomes ADMIN (account owner), all subsequent users are SALES
+        // IMPORTANT: Must use withTenantContext because the users table has RLS enabled.
+        const existingCount = await withTenantContext(tenantId, async (client) => {
+          const r = await client.query(`SELECT COUNT(*)::int AS cnt FROM users`);
+          return r.rows[0]?.cnt ?? 0;
+        });
+        const isFirstUser = existingCount === 0;
+
+        dbUser = await userRepository.create(tenantId, {
+          name: displayName,
+          email,
+          password,
+          role: isFirstUser ? 'ADMIN' : 'SALES',
+          source: 'REGISTER',
+          status: 'PENDING',
+          emailVerified: false,
+        });
       }
-
-      // First user in the tenant becomes ADMIN (account owner), all subsequent users are SALES
-      // IMPORTANT: Must use withTenantContext because the users table has RLS enabled.
-      const existingCount = await withTenantContext(tenantId, async (client) => {
-        const r = await client.query(`SELECT COUNT(*)::int AS cnt FROM users`);
-        return r.rows[0]?.cnt ?? 0;
-      });
-      const isFirstUser = existingCount === 0;
-
-      const dbUser = await userRepository.create(tenantId, {
-        name: name || email.split('@')[0],
-        email,
-        password,
-        role: isFirstUser ? 'ADMIN' : 'SALES',
-        source: 'REGISTER',
-        status: 'PENDING',
-        emailVerified: false,
-      });
 
       const otp = await issueEmailOtp({
         tenantId,
@@ -1286,15 +1318,19 @@ app.use(globalMutationAudit);
       const email = normalizeAuthEmail(req.body.email);
       if (!email) return res.status(400).json({ error: 'Email is required' });
 
+      const locale: 'vn' | 'en' = req.body?.locale === 'en' ? 'en' : 'vn';
       // Cross-tenant lookup: vendor accounts live in their own tenant, not DEFAULT_TENANT_ID.
-      // When not logged in, req.tenantId = DEFAULT_TENANT_ID — must search all tenants.
+      // Search the other tenants whenever the account is not in the current one (the
+      // visitor may still carry a cookie for a different workspace).
       let tenantId = (req as any).tenantId || DEFAULT_TENANT_ID;
       let user = await userRepository.findByEmail(tenantId, email);
-      if (!user && tenantId === DEFAULT_TENANT_ID) {
+      if (!user) {
+        const lookupTenantId = tenantId;
         const candidates = await withRlsBypass(async (client) => {
           const r = await client.query(
-            `SELECT tenant_id FROM users WHERE LOWER(email) = LOWER($1) AND tenant_id <> $2 LIMIT 10`,
-            [email, DEFAULT_TENANT_ID]
+            `SELECT tenant_id FROM users WHERE LOWER(email) = LOWER($1) AND tenant_id <> $2
+              ORDER BY (tenant_id = $3) DESC, created_at ASC LIMIT 10`,
+            [email, lookupTenantId, DEFAULT_TENANT_ID]
           );
           return r.rows as { tenant_id: string }[];
         });
@@ -1324,7 +1360,7 @@ app.use(globalMutationAudit);
       const resetUrl = `${baseUrl}/reset-password/${rawToken}`;
 
       const deliveryKey = `password-reset:${user.id}:${tokenHash}`;
-      const emailResult = await emailService.sendPasswordResetEmail(tenantId, email, resetUrl, user.name, deliveryKey);
+      const emailResult = await emailService.sendPasswordResetEmail(tenantId, email, resetUrl, user.name, deliveryKey, locale);
       const delivered = emailResult.success && emailResult.status === 'sent';
       if (emailResult.status === 'failed') {
         logger.error(`Failed to send password reset email to ${email}: ${emailResult.error}`);
@@ -1367,64 +1403,68 @@ app.use(globalMutationAudit);
 
   app.post("/api/auth/reset-password", passwordResetRateLimit, async (req, res) => {
     try {
-      const { token, newPassword } = req.body;
-      if (!token || !newPassword) return res.status(400).json({ error: 'Token and new password are required' });
-      if (newPassword.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+      const { token, newPassword } = req.body || {};
+      if (typeof token !== 'string' || typeof newPassword !== 'string' || !token.trim() || !newPassword) {
+        return res.status(400).json({ error: 'Token and new password are required' });
+      }
+      // Same policy as registration (server/middleware/validation.ts → register.password).
+      if (newPassword.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+      if (newPassword.length > 128) return res.status(400).json({ error: 'Password must be at most 128 characters' });
 
       const crypto = await import('crypto');
-      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-
-      const result = await pool.query(
-        `SELECT user_id FROM password_reset_tokens
-         WHERE token = $1 AND used = FALSE AND expires_at > NOW()
-         FOR UPDATE`,
-        [tokenHash]
-      );
-
-      if (result.rows.length === 0) {
-        return res.status(400).json({ error: 'Invalid or expired reset token' });
-      }
-
-      const userId = result.rows[0].user_id;
-
-      // Cross-tenant lookup: vendor users live in their own tenant (not DEFAULT_TENANT_ID).
-      // Find the real tenant from the users table before calling updatePassword.
-      const userTenantRow = await withRlsBypass(async (client) => {
-        const r = await client.query(
-          `SELECT tenant_id, email, status FROM users WHERE id = $1 LIMIT 1`,
-          [userId]
-        );
-        return r.rows[0] as { tenant_id: string; email: string; status: string } | undefined;
-      });
-
-      if (!userTenantRow) {
-        return res.status(400).json({ error: 'Invalid or expired reset token' });
-      }
-
-      const tenantId = userTenantRow.tenant_id;
+      const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
       const passwordHash = await bcrypt.hash(newPassword, 12);
+
+      // Consume the token and update the password in ONE transaction. The token is
+      // claimed with an atomic UPDATE … RETURNING, so two concurrent requests with the
+      // same link cannot both succeed (the old SELECT … FOR UPDATE ran outside a
+      // transaction and therefore locked nothing).
       const resetResult = await withRlsBypass(async (client) => {
-        const updated = await client.query(
-          `UPDATE users
-             SET password_hash = $1,
-                 updated_at = NOW(),
-                 status = CASE WHEN status = 'PENDING' THEN 'ACTIVE' ELSE status END
-           WHERE id = $2 AND tenant_id = $3
-           RETURNING id`,
-          [passwordHash, userId, tenantId],
-        );
-        if (updated.rowCount === 0) return false;
-        await client.query(
-          `UPDATE password_reset_tokens SET used = TRUE WHERE token = $1 AND used = FALSE`,
+        const claimed = await client.query(
+          `UPDATE password_reset_tokens SET used = TRUE
+            WHERE token = $1 AND used = FALSE AND expires_at > NOW()
+            RETURNING user_id`,
           [tokenHash],
         );
-        return true;
-      });
-      if (!resetResult) return res.status(500).json({ error: 'Failed to update password' });
+        if (claimed.rowCount === 0) return { ok: false as const, reason: 'INVALID' as const };
+        const userId = claimed.rows[0].user_id as string;
 
-      const userEmail = userTenantRow.email;
-      writeAuditLog(tenantId, userId, 'PASSWORD_RESET_COMPLETE', 'auth', userId, undefined, req.ip);
-      res.json({ message: 'Password has been reset successfully', email: userEmail });
+        const userRow = await client.query(
+          `SELECT id, tenant_id, email, source FROM users WHERE id = $1 LIMIT 1`,
+          [userId],
+        );
+        const u = userRow.rows[0] as { id: string; tenant_id: string; email: string; source: string } | undefined;
+        if (!u) return { ok: false as const, reason: 'INVALID' as const };
+
+        // Opening the emailed link proves ownership of the address, so a self-registered
+        // account that never entered its OTP becomes verified here — otherwise the user
+        // would reset the password and still be blocked with EMAIL_NOT_VERIFIED.
+        // Vendor self-signups keep their OTP flow because verification also moves the
+        // workspace into the approval queue.
+        const verifyEmail = u.source !== 'SELF_SIGNUP_VENDOR';
+        await client.query(
+          `UPDATE users
+              SET password_hash = $1,
+                  updated_at = NOW(),
+                  email_verified = CASE WHEN $4::boolean THEN TRUE ELSE email_verified END,
+                  status = CASE WHEN status = 'PENDING' AND ($4::boolean OR email_verified) THEN 'ACTIVE' ELSE status END
+            WHERE id = $2 AND tenant_id = $3`,
+          [passwordHash, u.id, u.tenant_id, verifyEmail],
+        );
+        // Any other outstanding reset links for this account are now stale.
+        await client.query(
+          `UPDATE password_reset_tokens SET used = TRUE WHERE user_id = $1 AND used = FALSE`,
+          [u.id],
+        );
+        return { ok: true as const, userId: u.id, tenantId: u.tenant_id, email: u.email };
+      });
+
+      if (!resetResult.ok) {
+        return res.status(400).json({ error: 'Invalid or expired reset token' });
+      }
+
+      writeAuditLog(resetResult.tenantId, resetResult.userId, 'PASSWORD_RESET_COMPLETE', 'auth', resetResult.userId, undefined, req.ip);
+      res.json({ message: 'Password has been reset successfully', email: resetResult.email });
     } catch (error) {
       console.error('Reset password error:', error);
       res.status(500).json({ error: 'Failed to reset password' });

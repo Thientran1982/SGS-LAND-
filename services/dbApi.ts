@@ -1096,12 +1096,12 @@ class DatabaseApiClient {
     });
     if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || 'Disable failed'); }
   }
-  async register(name: string, email: string, password: string, company?: string) {
+  async register(name: string, email: string, password: string, company?: string, locale?: string) {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, company }),
+      body: JSON.stringify({ name, email, password, company, locale }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Registration failed' }));
@@ -1122,13 +1122,14 @@ class DatabaseApiClient {
     name: string,
     email: string,
     password: string,
-    phone?: string
+    phone?: string,
+    locale?: string
   ) {
     const res = await fetch('/api/auth/onboard-vendor', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ company: company || undefined, name, email, password, phone }),
+      body: JSON.stringify({ company: company || undefined, name, email, password, phone, locale }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Onboarding failed' }));
@@ -1182,12 +1183,12 @@ class DatabaseApiClient {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     window.dispatchEvent(new CustomEvent('auth:logout'));
   }
-  async requestPasswordReset(email: string) {
+  async requestPasswordReset(email: string, locale?: string) {
     const res = await fetch('/api/auth/forgot-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, locale }),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
